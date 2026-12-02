@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="G1296 Conduit Manometer - a two-level 2D simulation game.">
+  <title>G1296: Conduit Manometer</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="game-wrapper">
+    <header class="game-header">
+      <div>
+        <p class="eyebrow">2D SIMULATION GAME</p>
+        <h1>G1296: Conduit Manometer</h1>
+        <p class="subtitle">Stabilize the energy conduits. Complete both levels.</p>
+      </div>
+      <div class="level-indicator" id="levelIndicator">LEVEL 1</div>
+    </header>
+
+    <section class="game-layout">
+      <div class="canvas-container">
+        <canvas id="gameCanvas" width="900" height="560">
+          Your browser does not support HTML5 Canvas.
+        </canvas>
+        <div class="overlay" id="overlay">
+          <div class="overlay-card">
+            <p class="eyebrow">G1296 TRAINING SIMULATION</p>
+            <h2 id="overlayTitle">Conduit Manometer</h2>
+            <p id="overlayMessage">Explore the arena, reach the glowing consoles and stabilize their gauges.</p>
+            <button id="mainButton">START GAME</button>
+          </div>
+        </div>
+      </div>
+
+      <aside class="sidebar">
+        <div class="panel">
+          <h3>GAME STATUS</h3>
+          <div class="stat-row"><span>Level</span><strong id="levelText">1 / 2</strong></div>
+          <div class="stat-row"><span>Time</span><strong id="timeText">90s</strong></div>
+          <div class="stat-row"><span>Targets</span><strong id="targetText">0 / 1</strong></div>
+          <div class="stat-row"><span>Score</span><strong id="scoreText">0</strong></div>
+        </div>
+
+        <div class="panel">
+          <h3>ENERGY PRESSURE</h3>
+          <div class="meter-track"><div id="pressureBar"></div></div>
+          <p id="pressureText">20%</p>
+          <p class="hint">Keep the energy meter below its limit.</p>
+        </div>
+
+        <div class="panel">
+          <h3>CONTROLS</h3>
+          <div class="control-item"><kbd>W A S D</kbd><span>Move player</span></div>
+          <div class="control-item"><kbd>↑ ↓ ← →</kbd><span>Move player</span></div>
+          <div class="control-item"><kbd>SPACE</kbd><span>Align nearby gauge</span></div>
+          <div class="control-item"><kbd>R</kbd><span>Restart level</span></div>
+        </div>
+
+        <div class="panel">
+          <h3>MISSION</h3>
+          <p id="missionText">Reach the glowing console and align its gauge when the needle enters the green zone.</p>
+          <p id="feedback" class="feedback">Waiting to start...</p>
+        </div>
+
+        <button class="restart-button" id="restartButton">RESTART LEVEL</button>
+      </aside>
+    </section>
+
+    <footer>
+      <span>G1296 CONDUIT MANOMETER</span>
+      <span>HTML5 Canvas · JavaScript · 2D Simulation</span>
+    </footer>
+  </main>
+  <script src="game.js"></script>
+</body>
+</html>
