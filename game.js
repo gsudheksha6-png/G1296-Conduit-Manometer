@@ -30,7 +30,32 @@ const ui = {
 const WIDTH = canvas.width;
 const HEIGHT = canvas.height;
 
-const keys = {};
+const keys = Object.create(null);
+
+const CONTROLLED_KEYS = new Set([
+  "arrowup",
+  "arrowdown",
+  "arrowleft",
+  "arrowright",
+  "w",
+  "a",
+  "s",
+  "d",
+  " ",
+  "r"
+]);
+
+const PLAYER_CONFIG = {
+  radius: 15,
+  speed: 250,
+  color: "#50e4d1"
+};
+
+const GAUGE_CONFIG = {
+  alignmentDistance: 95,
+  successMinimum: 0.32,
+  successMaximum: 0.68
+};
 
 let gameState = "menu";
 let currentLevel = 1;
@@ -93,18 +118,18 @@ function createPlayer(position) {
   return {
     x: position.x,
     y: position.y,
-    radius: 15,
-    speed: 250,
-    color: "#50e4d1"
+    radius: PLAYER_CONFIG.radius,
+    speed: PLAYER_CONFIG.speed,
+    color: PLAYER_CONFIG.color
   };
 }
 
 // RESET INPUTS
 
 function clearInputs() {
-  Object.keys(keys).forEach(key => {
+  for (const key in keys) {
     keys[key] = false;
-  });
+  }
 
   document.querySelectorAll(".touch-btn").forEach(button => {
     button.classList.remove("pressed");
@@ -137,6 +162,7 @@ function startLevel(levelNumber) {
   elapsed = 0;
   particles = [];
 
+  lastFrame = 0;
   gameState = "playing";
 
   ui.overlay.classList.add("hidden");
@@ -163,18 +189,20 @@ function restartGame() {
 
 // KEYBOARD CONTROLS
 
+function getKeyboardKey(event) {
+  if (event.code === "Space") {
+    return " ";
+  }
+
+  return event.key.toLowerCase();
+}
+
 window.addEventListener("keydown", event => {
-  const key = event.key.toLowerCase();
+  const key = getKeyboardKey(event);
 
-  const controlledKeys = [
-    "arrowup",
-    "arrowdown",
-    "arrowleft",
-    "arrowright",
-    " "
-  ];
+  if (!CONTROLLED_KEYS.has(key)) return;
 
-  if (controlledKeys.includes(key)) {
+  if (key !== "r") {
     event.preventDefault();
   }
 
@@ -182,6 +210,7 @@ window.addEventListener("keydown", event => {
 
   keys[key] = true;
 
+  // Prevent repeated alignment when holding the spacebar.
   if (
     key === " " &&
     !alreadyPressed &&
@@ -200,7 +229,11 @@ window.addEventListener("keydown", event => {
 });
 
 window.addEventListener("keyup", event => {
-  keys[event.key.toLowerCase()] = false;
+  const key = getKeyboardKey(event);
+
+  if (CONTROLLED_KEYS.has(key)) {
+    keys[key] = false;
+  }
 });
 
 // PREVENT STUCK KEYS AND RESET FRAME TIMING
@@ -211,11 +244,9 @@ window.addEventListener("blur", () => {
 });
 
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden) {
-    clearInputs();
-  }
+  clearInputs();
 
-  // Prevent a large time jump when returning to the game.
+  // Avoid a large time jump after returning to the browser tab.
   lastFrame = 0;
 });
 
@@ -240,13 +271,15 @@ touchButtons.forEach(button => {
       try {
         button.setPointerCapture(event.pointerId);
       } catch (error) {
-        // Ignore pointer capture errors.
+        // Pointer capture is optional.
       }
     }
   }
 
   function releaseButton(event) {
-    event.preventDefault();
+    if (event) {
+      event.preventDefault();
+    }
 
     keys[key] = false;
     button.classList.remove("pressed");
@@ -358,7 +391,7 @@ function calibrateTarget() {
     );
 
     if (
-      distance < 95 &&
+      distance < GAUGE_CONFIG.alignmentDistance &&
       distance < nearestDistance
     ) {
       nearestDistance = distance;
@@ -376,7 +409,10 @@ function calibrateTarget() {
 
   const value = getGaugeValue(nearbyTarget);
 
-  if (value >= 0.32 && value <= 0.68) {
+  if (
+    value >= GAUGE_CONFIG.successMinimum &&
+    value <= GAUGE_CONFIG.successMaximum
+  ) {
     nearbyTarget.completed = true;
 
     score += 100;
@@ -463,7 +499,9 @@ function loseGame(reason) {
 // PARTICLES
 
 function createParticles(x, y) {
-  for (let i = 0; i < 18; i++) {
+  const particleCount = 18;
+
+  for (let i = 0; i < particleCount; i++) {
     const angle = Math.random() * Math.PI * 2;
     const speed = 40 + Math.random() * 130;
 
@@ -477,14 +515,26 @@ function createParticles(x, y) {
   }
 }
 
+// Optimized particle update.
+// Reuses the existing array instead of creating a new filtered array.
+
 function updateParticles(dt) {
-  for (const particle of particles) {
+  let activeCount = 0;
+
+  for (let i = 0; i < particles.length; i++) {
+    const particle = particles[i];
+
     particle.x += particle.vx * dt;
     particle.y += particle.vy * dt;
     particle.life -= dt;
+
+    if (particle.life > 0) {
+      particles[activeCount] = particle;
+      activeCount++;
+    }
   }
 
-  particles = particles.filter(particle => particle.life > 0);
+  particles.length = activeCount;
 }
 
 // GAME UPDATE
@@ -526,7 +576,6 @@ function updateHUD() {
   ui.pressureBar.style.width = `${safePressure}%`;
   ui.pressureText.textContent = `${Math.round(safePressure)}%`;
 
-  // Keep the accessibility progress value in sync.
   ui.pressureBar.setAttribute(
     "aria-valuenow",
     Math.round(safePressure)
@@ -751,7 +800,8 @@ function drawInteractionHint() {
 
   const nearby = targets.some(target =>
     !target.completed &&
-    Math.hypot(player.x - target.x, player.y - target.y) < 95
+    Math.hypot(player.x - target.x, player.y - target.y) <
+      GAUGE_CONFIG.alignmentDistance
   );
 
   if (nearby) {
@@ -809,12 +859,11 @@ function render() {
 // GAME LOOP
 
 function gameLoop(timestamp) {
-  // First frame after starting or returning to the tab has zero delta.
   const rawDelta = lastFrame
     ? (timestamp - lastFrame) / 1000
     : 0;
 
-  // Limit frame delta to avoid sudden movement jumps.
+  // Prevent sudden movement or timer jumps after delays.
   const dt = Math.min(Math.max(rawDelta, 0), 0.05);
 
   lastFrame = timestamp;
