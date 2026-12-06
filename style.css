@@ -415,13 +415,87 @@ footer span:last-child {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  .mobile-controls,
-  #mobileControls {
+  /* FLOATING CONTROLS INSIDE GAME CANVAS */
+
+  .canvas-container {
+    position: relative;
+  }
+
+  .mobile-controls {
     display: block !important;
     visibility: visible !important;
     opacity: 1 !important;
-    position: relative;
-    z-index: 10;
+
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+
+    z-index: 6;
+    width: 100%;
+    margin: 0;
+    padding: 10px 12px;
+
+    background: linear-gradient(
+      to top,
+      rgba(8, 17, 26, .94),
+      rgba(8, 17, 26, .72),
+      rgba(8, 17, 26, .05)
+    );
+
+    border: none;
+    border-radius: 0;
+  }
+
+  .mobile-control-info {
+    display: none;
+  }
+
+  .mobile-control-layout {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 10px;
+  }
+
+  .direction-pad {
+    gap: 5px;
+  }
+
+  .middle-buttons {
+    gap: 5px;
+  }
+
+  .touch-btn {
+    width: 45px;
+    height: 42px;
+    font-size: 17px;
+    background: rgba(38, 59, 78, .94);
+    border: 1px solid #48d9c5;
+    box-shadow: 0 3px 0 #142330;
+    touch-action: none;
+  }
+
+  .align-touch-btn {
+    width: 76px;
+    height: 76px;
+    flex-shrink: 0;
+    background: rgba(25, 59, 66, .96);
+    border: 2px solid #48d9c5;
+  }
+
+  .mobile-extra-controls {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    margin: 0;
+  }
+
+  .mobile-extra-controls button {
+    width: auto;
+    padding: 7px 10px;
+    font-size: 10px;
+    background: rgba(38, 55, 72, .94);
   }
 }
 
@@ -488,35 +562,24 @@ footer span:last-child {
     font-size: 12px;
   }
 
-  .mobile-controls {
-    padding: 14px 10px;
-    margin-top: 13px;
-  }
-
-  .mobile-control-info {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 5px;
-  }
-
   .touch-btn {
-    width: 53px;
-    height: 49px;
-    font-size: 18px;
+    width: 42px;
+    height: 39px;
+    font-size: 15px;
   }
 
   .align-touch-btn {
-    width: 88px;
-    height: 88px;
-    font-size: 12px;
+    width: 68px;
+    height: 68px;
+    font-size: 11px;
   }
 
   .align-touch-btn span {
-    font-size: 25px;
+    font-size: 22px;
   }
 
   .mobile-control-layout {
-    gap: 8px;
+    gap: 6px;
   }
 
   footer {
@@ -531,13 +594,14 @@ footer span:last-child {
 @media (max-width: 360px) {
 
   .touch-btn {
-    width: 45px;
-    height: 44px;
+    width: 37px;
+    height: 36px;
+    font-size: 14px;
   }
 
   .align-touch-btn {
-    width: 76px;
-    height: 76px;
+    width: 62px;
+    height: 62px;
   }
 
   .mobile-control-layout {
@@ -557,17 +621,13 @@ footer span:last-child {
     margin-bottom: 10px;
   }
 
-  .mobile-controls {
-    margin-top: 10px;
-  }
-
   .touch-btn {
-    width: 42px;
-    height: 38px;
+    width: 40px;
+    height: 36px;
   }
 
   .align-touch-btn {
-    width: 72px;
-    height: 72px;
+    width: 65px;
+    height: 65px;
   }
 }
