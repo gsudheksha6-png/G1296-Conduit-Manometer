@@ -6,7 +6,7 @@
 
   <meta
     name="viewport"
-    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+    content="width=device-width, initial-scale=1.0, viewport-fit=cover"
   >
 
   <meta
@@ -35,7 +35,6 @@
 
   <link rel="stylesheet" href="style.css">
 
-  <link rel="preconnect" href="https://fonts.googleapis.com">
   <meta name="mobile-web-app-capable" content="yes">
 </head>
 
@@ -84,13 +83,13 @@
         class="canvas-container"
         role="region"
         aria-label="Game arena"
-        tabindex="0"
       >
 
         <canvas
           id="gameCanvas"
           width="900"
           height="560"
+          tabindex="0"
           role="img"
           aria-label="G1296 game arena. Move through the arena and reach the glowing consoles to stabilize their gauges."
           aria-describedby="missionText"
@@ -395,6 +394,13 @@
   </main>
 
   <!-- GAME SCRIPT -->
+
+  <noscript>
+    <p>
+      JavaScript is required to play G1296: Conduit Manometer.
+      Please enable JavaScript in your browser.
+    </p>
+  </noscript>
 
   <script src="game.js" defer></script>
 
