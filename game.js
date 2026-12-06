@@ -33,6 +33,13 @@ const HEIGHT = canvas.height;
 const keys = Object.create(null);
 const touchButtons = document.querySelectorAll(".touch-btn");
 
+const pointerQuery = window.matchMedia("(pointer: coarse)");
+let isCoarsePointer = pointerQuery.matches;
+
+pointerQuery.addEventListener?.("change", event => {
+  isCoarsePointer = event.matches;
+});
+
 const CONTROLLED_KEYS = new Set([
   "arrowup",
   "arrowdown",
@@ -310,7 +317,12 @@ touchButtons.forEach(button => {
   }
 
   function releaseButton(event) {
-    if (event) event.preventDefault();
+    if (!event) return;
+
+    event.preventDefault();
+
+    // Ignore duplicate release events.
+    if (!activePointers.has(event.pointerId)) return;
 
     activePointers.delete(event.pointerId);
     updateTouchKey(key);
@@ -784,19 +796,41 @@ function drawGauge(target) {
   ctx.fillStyle = "#0c1720";
   ctx.fill();
 
+  // Full gauge track
   ctx.beginPath();
   ctx.arc(
     x,
     y,
     18,
-    Math.PI * 1.43,
-    Math.PI * 1.57
+    Math.PI,
+    Math.PI * 2
+  );
+
+  ctx.strokeStyle = "#526574";
+  ctx.lineWidth = 5;
+  ctx.stroke();
+
+  // Green zone matches the actual success range
+  const greenStart =
+    Math.PI + GAUGE_CONFIG.successMinimum * Math.PI;
+
+  const greenEnd =
+    Math.PI + GAUGE_CONFIG.successMaximum * Math.PI;
+
+  ctx.beginPath();
+  ctx.arc(
+    x,
+    y,
+    18,
+    greenStart,
+    greenEnd
   );
 
   ctx.strokeStyle = "#57e5a5";
   ctx.lineWidth = 5;
   ctx.stroke();
 
+  // Gauge needle
   const angle = Math.PI + value * Math.PI;
 
   ctx.beginPath();
@@ -813,6 +847,7 @@ function drawGauge(target) {
   ctx.lineWidth = 3;
   ctx.stroke();
 
+  // Needle center
   ctx.beginPath();
   ctx.arc(x, y, 4, 0, Math.PI * 2);
   ctx.fillStyle = "#fff";
@@ -938,12 +973,8 @@ function drawInteractionHint() {
     ctx.font = "bold 14px Arial";
     ctx.textAlign = "center";
 
-    const mobile = window.matchMedia(
-      "(pointer: coarse)"
-    ).matches;
-
     ctx.fillText(
-      mobile
+      isCoarsePointer
         ? "TAP ALIGN BUTTON"
         : "PRESS SPACE TO ALIGN",
       player.x,
