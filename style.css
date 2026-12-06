@@ -26,7 +26,9 @@ html {
 
 body {
   min-height: 100vh;
-  background: var(--bg);
+  background:
+    radial-gradient(ellipse at top, #1a2938 0%, transparent 55%),
+    var(--bg);
   color: var(--text);
   font-family: Arial, Helvetica, sans-serif;
   padding: 24px;
@@ -110,6 +112,7 @@ h1 {
   font-size: clamp(23px, 4vw, 34px);
   margin-bottom: 8px;
   line-height: 1.2;
+  letter-spacing: -.5px;
 }
 
 .subtitle {
@@ -118,14 +121,14 @@ h1 {
 }
 
 .level-indicator {
-  background: #193b42;
+  background: linear-gradient(135deg, #193b42, #1d4549);
   color: #57e5d1;
   border: 1px solid #28675f;
   padding: 12px 20px;
   border-radius: 8px;
   font-weight: bold;
   white-space: nowrap;
-  box-shadow: 0 4px 15px rgba(0, 0, 0, .12);
+  box-shadow: 0 5px 18px rgba(0, 0, 0, .16);
 }
 
 .game-layout {
@@ -145,7 +148,9 @@ h1 {
   border-radius: 12px;
   overflow: hidden;
   isolation: isolate;
-  box-shadow: 0 12px 30px rgba(0, 0, 0, .16);
+  box-shadow:
+    0 12px 30px rgba(0, 0, 0, .18),
+    0 0 0 1px rgba(255, 255, 255, .015);
 }
 
 canvas {
@@ -166,17 +171,20 @@ canvas {
 }
 
 .panel {
-  background: var(--surface);
+  background: linear-gradient(145deg, #1c2938, #192432);
   border: 1px solid var(--border);
   border-radius: 10px;
   padding: 17px;
   min-width: 0;
-  transition: border-color .2s ease, box-shadow .2s ease;
+  transition:
+    border-color .2s ease,
+    box-shadow .2s ease,
+    transform .2s ease;
 }
 
 .panel:hover {
   border-color: #456276;
-  box-shadow: 0 5px 16px rgba(0, 0, 0, .12);
+  box-shadow: 0 7px 20px rgba(0, 0, 0, .14);
 }
 
 .panel h3 {
@@ -284,14 +292,14 @@ kbd {
 .restart-button,
 #mainButton {
   border: none;
-  background: var(--accent);
+  background: linear-gradient(135deg, var(--accent), #35c9b5);
   color: #10222a;
   font-weight: bold;
   border-radius: 7px;
   padding: 13px 18px;
   cursor: pointer;
   transition:
-    background-color .2s ease,
+    background .2s ease,
     transform .2s ease,
     box-shadow .2s ease;
 }
@@ -304,7 +312,7 @@ kbd {
 #mainButton:hover {
   background: var(--accent-light);
   transform: translateY(-2px);
-  box-shadow: 0 5px 14px rgba(72, 217, 197, .15);
+  box-shadow: 0 5px 14px rgba(72, 217, 197, .17);
 }
 
 .restart-button:active,
