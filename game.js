@@ -31,7 +31,6 @@ const WIDTH = canvas.width;
 const HEIGHT = canvas.height;
 
 const keys = Object.create(null);
-
 const touchButtons = document.querySelectorAll(".touch-btn");
 
 const CONTROLLED_KEYS = new Set([
@@ -65,7 +64,8 @@ const GAME_CONFIG = {
   failedAlignmentIncrease: 3,
   successfulAlignmentDecrease: 22,
   scorePerTarget: 100,
-  bonusPerSecond: 5
+  bonusPerSecond: 5,
+  particleCount: 18
 };
 
 let gameState = "menu";
@@ -84,8 +84,9 @@ let particles = [];
 let previousDisplayedTime = null;
 let previousDisplayedPressure = null;
 let previousDisplayedScore = null;
-let previousDisplayedTargets = null;
 let previousPressureState = "";
+
+const activePointers = new Map();
 
 // LEVEL CONFIGURATION
 
@@ -143,16 +144,30 @@ function createPlayer(position) {
   };
 }
 
-// RESET INPUTS
+// INPUT MANAGEMENT
 
 function clearInputs() {
   for (const key in keys) {
     keys[key] = false;
   }
 
+  activePointers.clear();
+
   touchButtons.forEach(button => {
     button.classList.remove("pressed");
   });
+}
+
+function isTouchKeyPressed(key) {
+  for (const activeKey of activePointers.values()) {
+    if (activeKey === key) return true;
+  }
+
+  return false;
+}
+
+function updateTouchKey(key) {
+  keys[key] = isTouchKeyPressed(key);
 }
 
 // START LEVEL
@@ -167,7 +182,6 @@ function startLevel(levelNumber) {
   clearInputs();
 
   player = createPlayer(config.spawn);
-
   walls = config.walls.map(wall => ({ ...wall }));
 
   targets = config.targets.map((target, index) => ({
@@ -181,13 +195,11 @@ function startLevel(levelNumber) {
   pressure = config.pressureStart;
   timeLeft = config.time;
   elapsed = 0;
-
   particles = [];
 
   previousDisplayedTime = null;
   previousDisplayedPressure = null;
   previousDisplayedScore = null;
-  previousDisplayedTargets = null;
   previousPressureState = "";
 
   lastFrame = 0;
@@ -197,12 +209,9 @@ function startLevel(levelNumber) {
 
   ui.levelIndicator.textContent = `LEVEL ${currentLevel}`;
   ui.levelText.textContent = `${currentLevel} / 2`;
-
   ui.missionText.textContent = config.mission;
-
   ui.feedback.textContent = "Reach the glowing console.";
   ui.feedback.style.color = "#48d9c5";
-
   ui.targetText.textContent = `0 / ${targets.length}`;
 
   updateHUD(true);
@@ -218,10 +227,7 @@ function restartGame() {
 // KEYBOARD CONTROLS
 
 function getKeyboardKey(event) {
-  if (event.code === "Space") {
-    return " ";
-  }
-
+  if (event.code === "Space") return " ";
   return event.key.toLowerCase();
 }
 
@@ -235,10 +241,7 @@ window.addEventListener("keydown", event => {
   }
 
   const alreadyPressed = keys[key];
-
   keys[key] = true;
-
-  // Align only once per fresh Space press.
 
   if (
     key === " " &&
@@ -247,8 +250,6 @@ window.addEventListener("keydown", event => {
   ) {
     calibrateTarget();
   }
-
-  // Restart shortcut.
 
   if (key === "r" && !event.repeat) {
     if (gameState === "playing") {
@@ -267,6 +268,7 @@ window.addEventListener("keyup", event => {
 
   if (CONTROLLED_KEYS.has(key)) {
     keys[key] = false;
+    updateTouchKey(key);
   }
 });
 
@@ -294,13 +296,11 @@ touchButtons.forEach(button => {
 
     if (gameState !== "playing") return;
 
-    keys[key] = true;
+    activePointers.set(event.pointerId, key);
+    updateTouchKey(key);
     button.classList.add("pressed");
 
-    if (
-      button.setPointerCapture &&
-      event.pointerId !== undefined
-    ) {
+    if (button.setPointerCapture) {
       try {
         button.setPointerCapture(event.pointerId);
       } catch (error) {
@@ -310,22 +310,24 @@ touchButtons.forEach(button => {
   }
 
   function releaseButton(event) {
-    if (event) {
-      event.preventDefault();
-    }
+    if (event) event.preventDefault();
 
-    keys[key] = false;
-    button.classList.remove("pressed");
+    activePointers.delete(event.pointerId);
+    updateTouchKey(key);
+
+    const stillPressed = Array.from(
+      activePointers.values()
+    ).includes(key);
+
+    if (!stillPressed) {
+      button.classList.remove("pressed");
+    }
   }
 
   button.addEventListener("pointerdown", pressButton);
   button.addEventListener("pointerup", releaseButton);
   button.addEventListener("pointercancel", releaseButton);
-
-  button.addEventListener("lostpointercapture", () => {
-    keys[key] = false;
-    button.classList.remove("pressed");
-  });
+  button.addEventListener("lostpointercapture", releaseButton);
 
   button.addEventListener("contextmenu", event => {
     event.preventDefault();
@@ -360,8 +362,6 @@ function canMoveTo(x, y) {
   ) {
     return false;
   }
-
-  // Direct loop avoids creating a callback for every check.
 
   for (let i = 0; i < walls.length; i++) {
     if (
@@ -405,8 +405,6 @@ function movePlayer(dt) {
   const nextX = player.x + dx * distance;
   const nextY = player.y + dy * distance;
 
-  // Separate axis checks preserve wall sliding.
-
   if (canMoveTo(nextX, player.y)) {
     player.x = nextX;
   }
@@ -430,21 +428,23 @@ function calibrateTarget() {
   if (gameState !== "playing" || !player) return;
 
   let nearbyTarget = null;
-  let nearestDistance = Infinity;
+  let nearestDistanceSquared = Infinity;
+
+  const maxDistanceSquared =
+    GAUGE_CONFIG.alignmentDistance ** 2;
 
   for (const target of targets) {
     if (target.completed) continue;
 
-    const distance = Math.hypot(
-      player.x - target.x,
-      player.y - target.y
-    );
+    const dx = player.x - target.x;
+    const dy = player.y - target.y;
+    const distanceSquared = dx * dx + dy * dy;
 
     if (
-      distance < GAUGE_CONFIG.alignmentDistance &&
-      distance < nearestDistance
+      distanceSquared < maxDistanceSquared &&
+      distanceSquared < nearestDistanceSquared
     ) {
-      nearestDistance = distance;
+      nearestDistanceSquared = distanceSquared;
       nearbyTarget = target;
     }
   }
@@ -491,7 +491,6 @@ function calibrateTarget() {
     if (completedCount === targets.length) {
       completeLevel();
     }
-
   } else {
     pressure = Math.min(
       100,
@@ -523,7 +522,6 @@ function completeLevel() {
       "Excellent work! You mastered basic gauge alignment. Level 2 introduces split lanes and two targets.";
 
     ui.mainButton.textContent = "NEXT LEVEL";
-
   } else {
     gameState = "won";
 
@@ -540,7 +538,6 @@ function completeLevel() {
   }
 
   updateHUD(true);
-
   ui.overlay.classList.remove("hidden");
 }
 
@@ -550,7 +547,6 @@ function loseGame(reason) {
   if (gameState !== "playing") return;
 
   gameState = "lost";
-
   clearInputs();
 
   ui.overlayTitle.textContent = "MISSION FAILED";
@@ -563,9 +559,11 @@ function loseGame(reason) {
 // PARTICLES
 
 function createParticles(x, y) {
-  const particleCount = 18;
-
-  for (let i = 0; i < particleCount; i++) {
+  for (
+    let i = 0;
+    i < GAME_CONFIG.particleCount;
+    i++
+  ) {
     const angle = Math.random() * Math.PI * 2;
     const speed = 40 + Math.random() * 130;
 
@@ -579,7 +577,7 @@ function createParticles(x, y) {
   }
 }
 
-// OPTIMIZED PARTICLE UPDATE
+// PARTICLE UPDATE
 
 function updateParticles(dt) {
   let activeCount = 0;
@@ -592,8 +590,7 @@ function updateParticles(dt) {
     particle.life -= dt;
 
     if (particle.life > 0) {
-      particles[activeCount] = particle;
-      activeCount++;
+      particles[activeCount++] = particle;
     }
   }
 
@@ -611,7 +608,7 @@ function update(dt) {
   }
 
   elapsed += dt;
-  timeLeft -= dt;
+  timeLeft = Math.max(0, timeLeft - dt);
 
   pressure = Math.min(
     100,
@@ -626,8 +623,6 @@ function update(dt) {
       "The energy meter reached its game limit. Restart and try again."
     );
   } else if (timeLeft <= 0) {
-    timeLeft = 0;
-
     loseGame(
       "Time ran out before all targets were completed."
     );
@@ -744,26 +739,13 @@ function drawBackground() {
 function drawWalls() {
   for (const wall of walls) {
     ctx.fillStyle = "#344556";
-
-    ctx.fillRect(
-      wall.x,
-      wall.y,
-      wall.w,
-      wall.h
-    );
+    ctx.fillRect(wall.x, wall.y, wall.w, wall.h);
 
     ctx.strokeStyle = "#536b7d";
     ctx.lineWidth = 2;
-
-    ctx.strokeRect(
-      wall.x,
-      wall.y,
-      wall.w,
-      wall.h
-    );
+    ctx.strokeRect(wall.x, wall.y, wall.w, wall.h);
 
     ctx.fillStyle = "rgba(255,255,255,0.07)";
-
     ctx.fillRect(
       wall.x + 5,
       wall.y + 5,
@@ -799,12 +781,10 @@ function drawGauge(target) {
 
   ctx.beginPath();
   ctx.arc(x, y, 22, 0, Math.PI * 2);
-
   ctx.fillStyle = "#0c1720";
   ctx.fill();
 
   ctx.beginPath();
-
   ctx.arc(
     x,
     y,
@@ -821,7 +801,6 @@ function drawGauge(target) {
 
   ctx.beginPath();
   ctx.moveTo(x, y);
-
   ctx.lineTo(
     x + Math.cos(angle) * 16,
     y + Math.sin(angle) * 16
@@ -836,7 +815,6 @@ function drawGauge(target) {
 
   ctx.beginPath();
   ctx.arc(x, y, 4, 0, Math.PI * 2);
-
   ctx.fillStyle = "#fff";
   ctx.fill();
 
@@ -875,7 +853,6 @@ function drawPlayer() {
   ctx.shadowColor = "#48d9c5";
 
   ctx.beginPath();
-
   ctx.arc(
     player.x,
     player.y,
@@ -888,13 +865,11 @@ function drawPlayer() {
   ctx.fill();
 
   ctx.shadowBlur = 0;
-
   ctx.strokeStyle = "#d8fff8";
   ctx.lineWidth = 2;
   ctx.stroke();
 
   ctx.beginPath();
-
   ctx.arc(
     player.x + 5,
     player.y - 4,
@@ -919,9 +894,7 @@ function drawParticles() {
     );
 
     ctx.fillStyle = "#57e5a5";
-
     ctx.beginPath();
-
     ctx.arc(
       particle.x,
       particle.y,
@@ -929,7 +902,6 @@ function drawParticles() {
       0,
       Math.PI * 2
     );
-
     ctx.fill();
   }
 
@@ -941,18 +913,20 @@ function drawParticles() {
 function drawInteractionHint() {
   if (gameState !== "playing" || !player) return;
 
+  const maxDistanceSquared =
+    GAUGE_CONFIG.alignmentDistance ** 2;
+
   let nearby = false;
 
   for (const target of targets) {
     if (target.completed) continue;
 
-    const distance = Math.hypot(
-      player.x - target.x,
-      player.y - target.y
-    );
+    const dx = player.x - target.x;
+    const dy = player.y - target.y;
 
     if (
-      distance < GAUGE_CONFIG.alignmentDistance
+      dx * dx + dy * dy <
+      maxDistanceSquared
     ) {
       nearby = true;
       break;
@@ -990,20 +964,9 @@ function drawFog() {
     HEIGHT
   );
 
-  fog.addColorStop(
-    0,
-    "rgba(160, 180, 195, 0.01)"
-  );
-
-  fog.addColorStop(
-    0.5,
-    "rgba(160, 180, 195, 0.045)"
-  );
-
-  fog.addColorStop(
-    1,
-    "rgba(160, 180, 195, 0.075)"
-  );
+  fog.addColorStop(0, "rgba(160, 180, 195, 0.01)");
+  fog.addColorStop(0.5, "rgba(160, 180, 195, 0.045)");
+  fog.addColorStop(1, "rgba(160, 180, 195, 0.075)");
 
   ctx.fillStyle = fog;
   ctx.fillRect(0, 0, WIDTH, HEIGHT);
@@ -1028,11 +991,7 @@ function render() {
   ctx.font = "12px Arial";
   ctx.textAlign = "left";
 
-  ctx.fillText(
-    `LEVEL ${currentLevel}`,
-    18,
-    25
-  );
+  ctx.fillText(`LEVEL ${currentLevel}`, 18, 25);
 }
 
 // GAME LOOP
@@ -1066,10 +1025,8 @@ function gameLoop(timestamp) {
 ui.mainButton.addEventListener("click", () => {
   if (gameState === "menu") {
     restartGame();
-
   } else if (gameState === "levelwon") {
     startLevel(2);
-
   } else if (
     gameState === "won" ||
     gameState === "lost"
@@ -1091,28 +1048,22 @@ ui.restartButton.addEventListener("click", () => {
 // MOBILE RESTART
 
 if (ui.mobileRestartButton) {
-  ui.mobileRestartButton.addEventListener(
-    "click",
-    () => {
-      if (gameState === "playing") {
-        startLevel(currentLevel);
-      } else {
-        restartGame();
-      }
+  ui.mobileRestartButton.addEventListener("click", () => {
+    if (gameState === "playing") {
+      startLevel(currentLevel);
+    } else {
+      restartGame();
     }
-  );
+  });
 }
 
 // MOBILE ALIGN
 
 if (ui.mobileAlignButton) {
-  ui.mobileAlignButton.addEventListener(
-    "click",
-    event => {
-      event.preventDefault();
-      calibrateTarget();
-    }
-  );
+  ui.mobileAlignButton.addEventListener("click", event => {
+    event.preventDefault();
+    calibrateTarget();
+  });
 }
 
 // INITIAL SCREEN
