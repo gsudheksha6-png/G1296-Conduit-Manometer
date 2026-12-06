@@ -38,7 +38,11 @@
 
 <body>
 
-  <main class="game-wrapper">
+  <a class="skip-link" href="#gameCanvas">
+    Skip to game arena
+  </a>
+
+  <main class="game-wrapper" id="mainContent">
 
     <!-- GAME HEADER -->
 
@@ -77,6 +81,7 @@
         class="canvas-container"
         role="region"
         aria-label="Game arena"
+        tabindex="0"
       >
 
         <canvas
@@ -87,6 +92,8 @@
           aria-label="G1296 game arena. Move through the arena and reach the glowing consoles to stabilize their gauges."
         >
           Your browser does not support HTML5 Canvas.
+          Use the keyboard controls or mobile touch controls
+          to play the game.
         </canvas>
 
         <!-- GAME OVERLAY -->
@@ -95,6 +102,7 @@
           class="overlay"
           id="overlay"
           role="dialog"
+          aria-modal="true"
           aria-labelledby="overlayTitle"
           aria-describedby="overlayMessage"
         >
@@ -143,7 +151,7 @@
 
             <!-- DIRECTION PAD -->
 
-            <div class="direction-pad">
+            <div class="direction-pad" role="group" aria-label="Movement controls">
 
               <button
                 type="button"
@@ -196,7 +204,7 @@
               aria-label="Align nearby gauge"
             >
 
-              <span>◎</span>
+              <span aria-hidden="true">◎</span>
               ALIGN
 
             </button>
@@ -230,9 +238,9 @@
 
         <!-- GAME STATUS -->
 
-        <div class="panel">
+        <div class="panel" aria-labelledby="gameStatusHeading">
 
-          <h3>GAME STATUS</h3>
+          <h3 id="gameStatusHeading">GAME STATUS</h3>
 
           <div class="stat-row">
             <span>Level</span>
@@ -258,9 +266,9 @@
 
         <!-- ENERGY PRESSURE -->
 
-        <div class="panel">
+        <div class="panel" aria-labelledby="pressureHeading">
 
-          <h3>ENERGY PRESSURE</h3>
+          <h3 id="pressureHeading">ENERGY PRESSURE</h3>
 
           <div class="meter-track">
 
@@ -285,9 +293,9 @@
 
         <!-- CONTROLS INFORMATION -->
 
-        <div class="panel">
+        <div class="panel" aria-labelledby="controlsHeading">
 
-          <h3>CONTROLS</h3>
+          <h3 id="controlsHeading">CONTROLS</h3>
 
           <div class="control-item">
             <kbd>W A S D</kbd>
@@ -313,9 +321,9 @@
 
         <!-- MISSION INFORMATION -->
 
-        <div class="panel">
+        <div class="panel" aria-labelledby="missionHeading">
 
-          <h3>MISSION</h3>
+          <h3 id="missionHeading">MISSION</h3>
 
           <p id="missionText">
             Reach the glowing console and align its gauge when the needle enters the green zone.
@@ -326,6 +334,7 @@
             class="feedback"
             role="status"
             aria-live="polite"
+            aria-atomic="true"
           >
             Waiting to start...
           </p>
@@ -338,6 +347,7 @@
           class="restart-button"
           id="restartButton"
           type="button"
+          aria-label="Restart current level"
         >
           RESTART LEVEL
         </button>
