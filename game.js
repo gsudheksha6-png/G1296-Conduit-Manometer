@@ -36,7 +36,7 @@ let gameState = "menu";
 let currentLevel = 1;
 let score = 0;
 let pressure = 20;
-let timeLeft = 90;
+let timeLeft = 150;
 let elapsed = 0;
 let lastFrame = 0;
 
@@ -47,7 +47,7 @@ let particles = [];
 
 const levels = {
   1: {
-    time: 90,
+    time: 150,
     pressureStart: 20,
     spawn: { x: 75, y: 280 },
     mission:
@@ -59,11 +59,13 @@ const levels = {
       { x: 560, y: 0, w: 24, h: 170 },
       { x: 560, y: 260, w: 24, h: 300 }
     ],
-    targets: [{ x: 780, y: 280 }]
+    targets: [
+      { x: 780, y: 280 }
+    ]
   },
 
   2: {
-    time: 100,
+    time: 180,
     pressureStart: 25,
     spawn: { x: 75, y: 280 },
     mission:
@@ -79,7 +81,7 @@ const levels = {
       { x: 710, y: 360, w: 24, h: 200 }
     ],
     targets: [
-      { x: 480, y: 145 },
+      { x: 480, y: 290 },
       { x: 810, y: 300 }
     ]
   }
@@ -92,7 +94,7 @@ function createPlayer(position) {
     x: position.x,
     y: position.y,
     radius: 15,
-    speed: 225,
+    speed: 250,
     color: "#50e4d1"
   };
 }
@@ -348,7 +350,7 @@ function calibrateTarget() {
     );
 
     if (
-      distance < 78 &&
+      distance < 95 &&
       distance < nearestDistance
     ) {
       nearestDistance = distance;
@@ -366,7 +368,7 @@ function calibrateTarget() {
 
   const value = getGaugeValue(nearbyTarget);
 
-  if (value >= 0.43 && value <= 0.57) {
+  if (value >= 0.32 && value <= 0.68) {
     nearbyTarget.completed = true;
 
     score += 100;
@@ -390,7 +392,7 @@ function calibrateTarget() {
     }
 
   } else {
-    pressure = Math.min(100, pressure + 8);
+    pressure = Math.min(100, pressure + 3);
 
     ui.feedback.textContent =
       "Not aligned! Wait for the needle to enter the green zone.";
@@ -404,6 +406,8 @@ function calibrateTarget() {
 // LEVEL COMPLETION
 
 function completeLevel() {
+  if (gameState !== "playing") return;
+
   clearInputs();
 
   if (currentLevel === 1) {
@@ -483,7 +487,7 @@ function update(dt) {
   elapsed += dt;
   timeLeft -= dt;
 
-  pressure = Math.min(100, pressure + 0.65 * dt);
+  pressure = Math.min(100, pressure + 0.2 * dt);
 
   movePlayer(dt);
   updateParticles(dt);
@@ -492,7 +496,6 @@ function update(dt) {
     loseGame(
       "The energy meter reached its game limit. Restart and try again."
     );
-
   } else if (timeLeft <= 0) {
     timeLeft = 0;
 
@@ -732,7 +735,7 @@ function drawInteractionHint() {
 
   const nearby = targets.some(target =>
     !target.completed &&
-    Math.hypot(player.x - target.x, player.y - target.y) < 78
+    Math.hypot(player.x - target.x, player.y - target.y) < 95
   );
 
   if (nearby) {
@@ -808,10 +811,8 @@ function gameLoop(timestamp) {
 ui.mainButton.addEventListener("click", () => {
   if (gameState === "menu") {
     restartGame();
-
   } else if (gameState === "levelwon") {
     startLevel(2);
-
   } else if (gameState === "won" || gameState === "lost") {
     restartGame();
   }
