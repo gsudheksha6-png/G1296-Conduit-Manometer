@@ -8,6 +8,7 @@
 html {
   -webkit-text-size-adjust: 100%;
   touch-action: manipulation;
+  scroll-behavior: smooth;
 }
 
 body {
@@ -16,6 +17,7 @@ body {
   color: #edf3fa;
   font-family: Arial, Helvetica, sans-serif;
   padding: 24px;
+  line-height: 1.5;
 }
 
 button {
@@ -25,6 +27,11 @@ button {
   user-select: none;
   -webkit-user-select: none;
   cursor: pointer;
+}
+
+button:focus-visible {
+  outline: 3px solid #78f1df;
+  outline-offset: 3px;
 }
 
 .game-wrapper {
@@ -51,6 +58,7 @@ button {
 h1 {
   font-size: clamp(23px, 4vw, 34px);
   margin-bottom: 8px;
+  line-height: 1.2;
 }
 
 .subtitle {
@@ -82,6 +90,7 @@ h1 {
   border: 1px solid #344454;
   border-radius: 12px;
   overflow: hidden;
+  isolation: isolate;
 }
 
 canvas {
@@ -96,6 +105,7 @@ canvas {
   display: flex;
   flex-direction: column;
   gap: 14px;
+  min-width: 0;
 }
 
 .panel {
@@ -103,6 +113,12 @@ canvas {
   border: 1px solid #344454;
   border-radius: 10px;
   padding: 17px;
+  min-width: 0;
+  transition: border-color .2s ease;
+}
+
+.panel:hover {
+  border-color: #456276;
 }
 
 .panel h3 {
@@ -115,6 +131,7 @@ canvas {
 .stat-row {
   display: flex;
   justify-content: space-between;
+  gap: 10px;
   margin: 12px 0;
   color: #a9b7c7;
   font-size: 13px;
@@ -122,6 +139,7 @@ canvas {
 
 .stat-row strong {
   color: #fff;
+  font-variant-numeric: tabular-nums;
 }
 
 .meter-track {
@@ -137,7 +155,7 @@ canvas {
   height: 100%;
   background: #48d9c5;
   border-radius: 20px;
-  transition: width .2s;
+  transition: width .2s ease, background-color .2s ease;
 }
 
 #pressureBar.warning {
@@ -186,6 +204,7 @@ kbd {
   color: #c1cbd7;
   font-size: 12px;
   line-height: 1.7;
+  overflow-wrap: anywhere;
 }
 
 .feedback {
@@ -205,7 +224,7 @@ kbd {
   border-radius: 7px;
   padding: 13px 18px;
   cursor: pointer;
-  transition: .2s;
+  transition: background-color .2s ease, transform .2s ease;
 }
 
 .restart-button {
@@ -216,6 +235,11 @@ kbd {
 #mainButton:hover {
   background: #78f1df;
   transform: translateY(-2px);
+}
+
+.restart-button:active,
+#mainButton:active {
+  transform: translateY(1px);
 }
 
 .overlay {
@@ -241,6 +265,7 @@ kbd {
   border: 1px solid #3a5967;
   padding: 35px 25px;
   border-radius: 14px;
+  box-shadow: 0 15px 45px rgba(0, 0, 0, .25);
 }
 
 .overlay-card h2 {
@@ -274,7 +299,7 @@ footer span:last-child {
   letter-spacing: 0;
 }
 
-/* MOBILE CONTROLS - HIDDEN ON DESKTOP */
+/* MOBILE CONTROLS */
 
 .mobile-controls {
   display: none;
@@ -340,6 +365,7 @@ footer span:last-child {
   touch-action: none;
   -webkit-user-select: none;
   user-select: none;
+  transition: background-color .12s ease, transform .12s ease;
 }
 
 .touch-btn:active,
@@ -364,6 +390,7 @@ footer span:last-child {
   align-items: center;
   justify-content: center;
   gap: 4px;
+  flex-shrink: 0;
 }
 
 .align-touch-btn span {
@@ -401,7 +428,6 @@ footer span:last-child {
 /* TABLET AND MOBILE */
 
 @media (max-width: 850px) {
-
   body {
     padding: 16px;
   }
@@ -415,8 +441,6 @@ footer span:last-child {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  /* FLOATING CONTROLS INSIDE GAME CANVAS */
-
   .canvas-container {
     position: relative;
   }
@@ -425,24 +449,20 @@ footer span:last-child {
     display: block !important;
     visibility: visible !important;
     opacity: 1 !important;
-
     position: absolute;
     left: 0;
     right: 0;
     bottom: 0;
-
     z-index: 6;
     width: 100%;
     margin: 0;
     padding: 10px 12px;
-
     background: linear-gradient(
       to top,
       rgba(8, 17, 26, .94),
       rgba(8, 17, 26, .72),
       rgba(8, 17, 26, .05)
     );
-
     border: none;
     border-radius: 0;
   }
@@ -502,7 +522,6 @@ footer span:last-child {
 /* MOBILE */
 
 @media (max-width: 520px) {
-
   body {
     padding: 10px;
   }
@@ -592,6 +611,9 @@ footer span:last-child {
 /* SMALL PHONES */
 
 @media (max-width: 360px) {
+  body {
+    padding: 7px;
+  }
 
   .touch-btn {
     width: 37px;
@@ -607,12 +629,15 @@ footer span:last-child {
   .mobile-control-layout {
     gap: 5px;
   }
+
+  .panel {
+    padding: 12px;
+  }
 }
 
 /* LANDSCAPE MOBILE */
 
 @media (max-height: 500px) and (orientation: landscape) {
-
   body {
     padding: 8px;
   }
@@ -629,5 +654,18 @@ footer span:last-child {
   .align-touch-btn {
     width: 65px;
     height: 65px;
+  }
+}
+
+/* REDUCED MOTION ACCESSIBILITY */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: .01ms !important;
   }
 }
