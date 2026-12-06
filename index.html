@@ -3,9 +3,33 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 
-  <meta name="description" content="G1296 Conduit Manometer - a two-level 2D simulation game.">
+  <meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"
+  >
+
+  <meta
+    name="description"
+    content="G1296 Conduit Manometer is a two-level 2D simulation game. Explore the arena, stabilize energy conduits and complete both levels."
+  >
+
+  <meta name="theme-color" content="#101722">
+  <meta name="color-scheme" content="dark">
+
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="G1296: Conduit Manometer">
+  <meta
+    property="og:description"
+    content="Explore the arena, stabilize energy conduits and complete both levels in this 2D simulation game."
+  >
+
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="G1296: Conduit Manometer">
+  <meta
+    name="twitter:description"
+    content="A two-level 2D conduit stabilization simulation game."
+  >
 
   <title>G1296: Conduit Manometer</title>
 
@@ -16,32 +40,70 @@
 
   <main class="game-wrapper">
 
+    <!-- GAME HEADER -->
+
     <header class="game-header">
+
       <div>
         <p class="eyebrow">2D SIMULATION GAME</p>
+
         <h1>G1296: Conduit Manometer</h1>
+
         <p class="subtitle">
           Stabilize the energy conduits. Complete both levels.
         </p>
       </div>
 
-      <div class="level-indicator" id="levelIndicator">
+      <div
+        class="level-indicator"
+        id="levelIndicator"
+        role="status"
+        aria-live="polite"
+        aria-label="Current game level"
+      >
         LEVEL 1
       </div>
+
     </header>
 
-    <section class="game-layout">
+    <!-- GAME AREA -->
 
-      <div class="canvas-container">
+    <section
+      class="game-layout"
+      aria-label="Game area and information"
+    >
 
-        <canvas id="gameCanvas" width="900" height="560">
+      <div
+        class="canvas-container"
+        role="region"
+        aria-label="Game arena"
+      >
+
+        <canvas
+          id="gameCanvas"
+          width="900"
+          height="560"
+          role="img"
+          aria-label="G1296 game arena. Move through the arena and reach the glowing consoles to stabilize their gauges."
+        >
           Your browser does not support HTML5 Canvas.
         </canvas>
 
-        <div class="overlay" id="overlay">
+        <!-- GAME OVERLAY -->
+
+        <div
+          class="overlay"
+          id="overlay"
+          role="dialog"
+          aria-labelledby="overlayTitle"
+          aria-describedby="overlayMessage"
+        >
+
           <div class="overlay-card">
 
-            <p class="eyebrow">G1296 TRAINING SIMULATION</p>
+            <p class="eyebrow">
+              G1296 TRAINING SIMULATION
+            </p>
 
             <h2 id="overlayTitle">
               Conduit Manometer
@@ -51,45 +113,73 @@
               Explore the arena, reach the glowing consoles and stabilize their gauges.
             </p>
 
-            <button id="mainButton">
+            <button id="mainButton" type="button">
               START GAME
             </button>
 
           </div>
+
         </div>
 
         <!-- MOBILE TOUCH CONTROLS -->
 
-        <section class="mobile-controls" id="mobileControls">
+        <section
+          class="mobile-controls"
+          id="mobileControls"
+          aria-label="Mobile game controls"
+        >
 
           <div class="mobile-control-info">
+
             <span>TOUCH CONTROLS</span>
-            <small>Move and align the gauge</small>
+
+            <small>
+              Move and align the gauge
+            </small>
+
           </div>
 
           <div class="mobile-control-layout">
 
+            <!-- DIRECTION PAD -->
+
             <div class="direction-pad">
 
-              <button type="button" class="touch-btn up-btn"
-                data-key="ArrowUp" aria-label="Move up">
+              <button
+                type="button"
+                class="touch-btn up-btn"
+                data-key="ArrowUp"
+                aria-label="Move up"
+              >
                 ▲
               </button>
 
               <div class="middle-buttons">
 
-                <button type="button" class="touch-btn"
-                  data-key="ArrowLeft" aria-label="Move left">
+                <button
+                  type="button"
+                  class="touch-btn"
+                  data-key="ArrowLeft"
+                  aria-label="Move left"
+                >
                   ◀
                 </button>
 
-                <button type="button" class="touch-btn"
-                  data-key="ArrowDown" aria-label="Move down">
+                <button
+                  type="button"
+                  class="touch-btn"
+                  data-key="ArrowDown"
+                  aria-label="Move down"
+                >
                   ▼
                 </button>
 
-                <button type="button" class="touch-btn"
-                  data-key="ArrowRight" aria-label="Move right">
+                <button
+                  type="button"
+                  class="touch-btn"
+                  data-key="ArrowRight"
+                  aria-label="Move right"
+                >
                   ▶
                 </button>
 
@@ -97,26 +187,51 @@
 
             </div>
 
-            <button type="button" class="align-touch-btn" id="mobileAlignButton">
+            <!-- ALIGN BUTTON -->
+
+            <button
+              type="button"
+              class="align-touch-btn"
+              id="mobileAlignButton"
+              aria-label="Align nearby gauge"
+            >
+
               <span>◎</span>
               ALIGN
+
             </button>
 
           </div>
 
+          <!-- MOBILE RESTART -->
+
           <div class="mobile-extra-controls">
-            <button type="button" id="mobileRestartButton">
+
+            <button
+              type="button"
+              id="mobileRestartButton"
+              aria-label="Restart current level"
+            >
               ↻ RESTART
             </button>
+
           </div>
 
         </section>
 
       </div>
 
-      <aside class="sidebar">
+      <!-- GAME SIDEBAR -->
+
+      <aside
+        class="sidebar"
+        aria-label="Game information and controls"
+      >
+
+        <!-- GAME STATUS -->
 
         <div class="panel">
+
           <h3>GAME STATUS</h3>
 
           <div class="stat-row">
@@ -126,7 +241,7 @@
 
           <div class="stat-row">
             <span>Time</span>
-            <strong id="timeText">90s</strong>
+            <strong id="timeText">150s</strong>
           </div>
 
           <div class="stat-row">
@@ -138,13 +253,26 @@
             <span>Score</span>
             <strong id="scoreText">0</strong>
           </div>
+
         </div>
 
+        <!-- ENERGY PRESSURE -->
+
         <div class="panel">
+
           <h3>ENERGY PRESSURE</h3>
 
           <div class="meter-track">
-            <div id="pressureBar"></div>
+
+            <div
+              id="pressureBar"
+              role="progressbar"
+              aria-label="Energy pressure"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              aria-valuenow="20"
+            ></div>
+
           </div>
 
           <p id="pressureText">20%</p>
@@ -152,9 +280,13 @@
           <p class="hint">
             Keep the energy meter below its limit.
           </p>
+
         </div>
 
+        <!-- CONTROLS INFORMATION -->
+
         <div class="panel">
+
           <h3>CONTROLS</h3>
 
           <div class="control-item">
@@ -176,21 +308,37 @@
             <kbd>R</kbd>
             <span>Restart level</span>
           </div>
+
         </div>
 
+        <!-- MISSION INFORMATION -->
+
         <div class="panel">
+
           <h3>MISSION</h3>
 
           <p id="missionText">
             Reach the glowing console and align its gauge when the needle enters the green zone.
           </p>
 
-          <p id="feedback" class="feedback">
+          <p
+            id="feedback"
+            class="feedback"
+            role="status"
+            aria-live="polite"
+          >
             Waiting to start...
           </p>
+
         </div>
 
-        <button class="restart-button" id="restartButton">
+        <!-- DESKTOP RESTART -->
+
+        <button
+          class="restart-button"
+          id="restartButton"
+          type="button"
+        >
           RESTART LEVEL
         </button>
 
@@ -198,15 +346,21 @@
 
     </section>
 
+    <!-- FOOTER -->
+
     <footer>
+
       <span>G1296 CONDUIT MANOMETER</span>
 
       <span>
         HTML5 Canvas · JavaScript · 2D Simulation
       </span>
+
     </footer>
 
   </main>
+
+  <!-- GAME SCRIPT -->
 
   <script src="game.js"></script>
 
