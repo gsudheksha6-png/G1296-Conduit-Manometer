@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -33,6 +34,9 @@
   <title>G1296: Conduit Manometer</title>
 
   <link rel="stylesheet" href="style.css">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <meta name="mobile-web-app-capable" content="yes">
 </head>
 
 <body>
@@ -89,6 +93,7 @@
           height="560"
           role="img"
           aria-label="G1296 game arena. Move through the arena and reach the glowing consoles to stabilize their gauges."
+          aria-describedby="missionText"
         >
           Your browser does not support HTML5 Canvas.
           Use the keyboard controls or mobile touch controls
@@ -120,7 +125,11 @@
               Explore the arena, reach the glowing consoles and stabilize their gauges.
             </p>
 
-            <button id="mainButton" type="button">
+            <button
+              id="mainButton"
+              type="button"
+              autofocus
+            >
               START GAME
             </button>
 
@@ -150,7 +159,11 @@
 
             <!-- DIRECTION PAD -->
 
-            <div class="direction-pad" role="group" aria-label="Movement controls">
+            <div
+              class="direction-pad"
+              role="group"
+              aria-label="Movement controls"
+            >
 
               <button
                 type="button"
@@ -237,7 +250,10 @@
 
         <!-- GAME STATUS -->
 
-        <div class="panel" aria-labelledby="gameStatusHeading">
+        <section
+          class="panel"
+          aria-labelledby="gameStatusHeading"
+        >
 
           <h3 id="gameStatusHeading">GAME STATUS</h3>
 
@@ -261,11 +277,14 @@
             <strong id="scoreText">0</strong>
           </div>
 
-        </div>
+        </section>
 
         <!-- ENERGY PRESSURE -->
 
-        <div class="panel" aria-labelledby="pressureHeading">
+        <section
+          class="panel"
+          aria-labelledby="pressureHeading"
+        >
 
           <h3 id="pressureHeading">ENERGY PRESSURE</h3>
 
@@ -288,11 +307,14 @@
             Keep the energy meter below its limit.
           </p>
 
-        </div>
+        </section>
 
         <!-- CONTROLS INFORMATION -->
 
-        <div class="panel" aria-labelledby="controlsHeading">
+        <section
+          class="panel"
+          aria-labelledby="controlsHeading"
+        >
 
           <h3 id="controlsHeading">CONTROLS</h3>
 
@@ -316,11 +338,14 @@
             <span>Restart level</span>
           </div>
 
-        </div>
+        </section>
 
         <!-- MISSION INFORMATION -->
 
-        <div class="panel" aria-labelledby="missionHeading">
+        <section
+          class="panel"
+          aria-labelledby="missionHeading"
+        >
 
           <h3 id="missionHeading">MISSION</h3>
 
@@ -338,7 +363,7 @@
             Waiting to start...
           </p>
 
-        </div>
+        </section>
 
         <!-- DESKTOP RESTART -->
 
@@ -371,8 +396,7 @@
 
   <!-- GAME SCRIPT -->
 
-  <script src="game.js"></script>
+  <script src="game.js" defer></script>
 
 </body>
 </html>
-
