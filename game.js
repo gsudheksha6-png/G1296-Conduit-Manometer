@@ -203,12 +203,20 @@ window.addEventListener("keyup", event => {
   keys[event.key.toLowerCase()] = false;
 });
 
-// PREVENT STUCK KEYS
+// PREVENT STUCK KEYS AND RESET FRAME TIMING
 
-window.addEventListener("blur", clearInputs);
+window.addEventListener("blur", () => {
+  clearInputs();
+  lastFrame = 0;
+});
 
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden) clearInputs();
+  if (document.hidden) {
+    clearInputs();
+  }
+
+  // Prevent a large time jump when returning to the game.
+  lastFrame = 0;
 });
 
 // MOBILE DIRECTIONAL TOUCH CONTROLS
@@ -513,14 +521,22 @@ function updateHUD() {
   ui.timeText.textContent = `${Math.ceil(timeLeft)}s`;
   ui.scoreText.textContent = score;
 
-  ui.pressureBar.style.width = `${pressure}%`;
-  ui.pressureText.textContent = `${Math.round(pressure)}%`;
+  const safePressure = Math.max(0, Math.min(100, pressure));
+
+  ui.pressureBar.style.width = `${safePressure}%`;
+  ui.pressureText.textContent = `${Math.round(safePressure)}%`;
+
+  // Keep the accessibility progress value in sync.
+  ui.pressureBar.setAttribute(
+    "aria-valuenow",
+    Math.round(safePressure)
+  );
 
   ui.pressureBar.classList.remove("warning", "danger");
 
-  if (pressure >= 75) {
+  if (safePressure >= 75) {
     ui.pressureBar.classList.add("danger");
-  } else if (pressure >= 50) {
+  } else if (safePressure >= 50) {
     ui.pressureBar.classList.add("warning");
   }
 }
@@ -793,10 +809,13 @@ function render() {
 // GAME LOOP
 
 function gameLoop(timestamp) {
-  const dt = Math.min(
-    (timestamp - lastFrame) / 1000 || 0,
-    0.05
-  );
+  // First frame after starting or returning to the tab has zero delta.
+  const rawDelta = lastFrame
+    ? (timestamp - lastFrame) / 1000
+    : 0;
+
+  // Limit frame delta to avoid sudden movement jumps.
+  const dt = Math.min(Math.max(rawDelta, 0), 0.05);
 
   lastFrame = timestamp;
 
