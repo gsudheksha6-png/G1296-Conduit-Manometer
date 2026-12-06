@@ -14,6 +14,8 @@
   --accent-light: #78f1df;
   --text: #edf3fa;
   --muted: #91a1b5;
+  --danger: #f05b65;
+  --warning: #f0a43b;
 }
 
 html {
@@ -217,11 +219,11 @@ canvas {
 }
 
 #pressureBar.warning {
-  background: #f0a43b;
+  background: var(--warning);
 }
 
 #pressureBar.danger {
-  background: #f05b65;
+  background: var(--danger);
 }
 
 #pressureText {
@@ -288,7 +290,10 @@ kbd {
   border-radius: 7px;
   padding: 13px 18px;
   cursor: pointer;
-  transition: background-color .2s ease, transform .2s ease, box-shadow .2s ease;
+  transition:
+    background-color .2s ease,
+    transform .2s ease,
+    box-shadow .2s ease;
 }
 
 .restart-button {
