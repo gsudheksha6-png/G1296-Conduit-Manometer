@@ -32,6 +32,8 @@ const HEIGHT = canvas.height;
 
 const keys = Object.create(null);
 
+const touchButtons = document.querySelectorAll(".touch-btn");
+
 const CONTROLLED_KEYS = new Set([
   "arrowup",
   "arrowdown",
@@ -57,6 +59,15 @@ const GAUGE_CONFIG = {
   successMaximum: 0.68
 };
 
+const GAME_CONFIG = {
+  maxDeltaTime: 0.05,
+  pressureIncrease: 0.2,
+  failedAlignmentIncrease: 3,
+  successfulAlignmentDecrease: 22,
+  scorePerTarget: 100,
+  bonusPerSecond: 5
+};
+
 let gameState = "menu";
 let currentLevel = 1;
 let score = 0;
@@ -69,6 +80,14 @@ let player = null;
 let targets = [];
 let walls = [];
 let particles = [];
+
+let previousDisplayedTime = null;
+let previousDisplayedPressure = null;
+let previousDisplayedScore = null;
+let previousDisplayedTargets = null;
+let previousPressureState = "";
+
+// LEVEL CONFIGURATION
 
 const levels = {
   1: {
@@ -131,7 +150,7 @@ function clearInputs() {
     keys[key] = false;
   }
 
-  document.querySelectorAll(".touch-btn").forEach(button => {
+  touchButtons.forEach(button => {
     button.classList.remove("pressed");
   });
 }
@@ -139,6 +158,8 @@ function clearInputs() {
 // START LEVEL
 
 function startLevel(levelNumber) {
+  if (!levels[levelNumber]) return;
+
   currentLevel = levelNumber;
 
   const config = levels[currentLevel];
@@ -160,7 +181,14 @@ function startLevel(levelNumber) {
   pressure = config.pressureStart;
   timeLeft = config.time;
   elapsed = 0;
+
   particles = [];
+
+  previousDisplayedTime = null;
+  previousDisplayedPressure = null;
+  previousDisplayedScore = null;
+  previousDisplayedTargets = null;
+  previousPressureState = "";
 
   lastFrame = 0;
   gameState = "playing";
@@ -169,15 +197,15 @@ function startLevel(levelNumber) {
 
   ui.levelIndicator.textContent = `LEVEL ${currentLevel}`;
   ui.levelText.textContent = `${currentLevel} / 2`;
-  ui.timeText.textContent = `${Math.ceil(timeLeft)}s`;
-  ui.targetText.textContent = `0 / ${targets.length}`;
 
   ui.missionText.textContent = config.mission;
 
   ui.feedback.textContent = "Reach the glowing console.";
   ui.feedback.style.color = "#48d9c5";
 
-  updateHUD();
+  ui.targetText.textContent = `0 / ${targets.length}`;
+
+  updateHUD(true);
 }
 
 // RESTART GAME
@@ -210,7 +238,8 @@ window.addEventListener("keydown", event => {
 
   keys[key] = true;
 
-  // Prevent repeated alignment when holding the spacebar.
+  // Align only once per fresh Space press.
+
   if (
     key === " " &&
     !alreadyPressed &&
@@ -219,10 +248,15 @@ window.addEventListener("keydown", event => {
     calibrateTarget();
   }
 
+  // Restart shortcut.
+
   if (key === "r" && !event.repeat) {
     if (gameState === "playing") {
       startLevel(currentLevel);
-    } else if (gameState === "lost") {
+    } else if (
+      gameState === "lost" ||
+      gameState === "won"
+    ) {
       restartGame();
     }
   }
@@ -236,7 +270,7 @@ window.addEventListener("keyup", event => {
   }
 });
 
-// PREVENT STUCK KEYS AND RESET FRAME TIMING
+// PREVENT STUCK INPUTS
 
 window.addEventListener("blur", () => {
   clearInputs();
@@ -245,14 +279,10 @@ window.addEventListener("blur", () => {
 
 document.addEventListener("visibilitychange", () => {
   clearInputs();
-
-  // Avoid a large time jump after returning to the browser tab.
   lastFrame = 0;
 });
 
-// MOBILE DIRECTIONAL TOUCH CONTROLS
-
-const touchButtons = document.querySelectorAll(".touch-btn");
+// MOBILE TOUCH CONTROLS
 
 touchButtons.forEach(button => {
   const key = (button.dataset.key || "").toLowerCase();
@@ -267,7 +297,10 @@ touchButtons.forEach(button => {
     keys[key] = true;
     button.classList.add("pressed");
 
-    if (button.setPointerCapture && event.pointerId !== undefined) {
+    if (
+      button.setPointerCapture &&
+      event.pointerId !== undefined
+    ) {
       try {
         button.setPointerCapture(event.pointerId);
       } catch (error) {
@@ -299,7 +332,7 @@ touchButtons.forEach(button => {
   });
 });
 
-// COLLISION
+// COLLISION DETECTION
 
 function circleTouchesRect(x, y, radius, rect) {
   const nearestX = Math.max(
@@ -328,9 +361,22 @@ function canMoveTo(x, y) {
     return false;
   }
 
-  return !walls.some(wall =>
-    circleTouchesRect(x, y, player.radius, wall)
-  );
+  // Direct loop avoids creating a callback for every check.
+
+  for (let i = 0; i < walls.length; i++) {
+    if (
+      circleTouchesRect(
+        x,
+        y,
+        player.radius,
+        walls[i]
+      )
+    ) {
+      return false;
+    }
+  }
+
+  return true;
 }
 
 // PLAYER MOVEMENT
@@ -347,15 +393,19 @@ function movePlayer(dt) {
   if (keys.a || keys.arrowleft) dx--;
   if (keys.d || keys.arrowright) dx++;
 
-  const length = Math.hypot(dx, dy);
+  if (dx === 0 && dy === 0) return;
 
-  if (!length) return;
+  const length = Math.hypot(dx, dy);
 
   dx /= length;
   dy /= length;
 
-  const nextX = player.x + dx * player.speed * dt;
-  const nextY = player.y + dy * player.speed * dt;
+  const distance = player.speed * dt;
+
+  const nextX = player.x + dx * distance;
+  const nextY = player.y + dy * distance;
+
+  // Separate axis checks preserve wall sliding.
 
   if (canMoveTo(nextX, player.y)) {
     player.x = nextX;
@@ -366,7 +416,7 @@ function movePlayer(dt) {
   }
 }
 
-// GAUGE
+// GAUGE VALUE
 
 function getGaugeValue(target) {
   return (
@@ -415,8 +465,12 @@ function calibrateTarget() {
   ) {
     nearbyTarget.completed = true;
 
-    score += 100;
-    pressure = Math.max(0, pressure - 22);
+    score += GAME_CONFIG.scorePerTarget;
+
+    pressure = Math.max(
+      0,
+      pressure - GAME_CONFIG.successfulAlignmentDecrease
+    );
 
     createParticles(nearbyTarget.x, nearbyTarget.y);
 
@@ -425,8 +479,11 @@ function calibrateTarget() {
 
     ui.feedback.style.color = "#57e5a5";
 
-    const completedCount =
-      targets.filter(target => target.completed).length;
+    const completedCount = targets.reduce(
+      (count, target) =>
+        count + (target.completed ? 1 : 0),
+      0
+    );
 
     ui.targetText.textContent =
       `${completedCount} / ${targets.length}`;
@@ -436,7 +493,10 @@ function calibrateTarget() {
     }
 
   } else {
-    pressure = Math.min(100, pressure + 3);
+    pressure = Math.min(
+      100,
+      pressure + GAME_CONFIG.failedAlignmentIncrease
+    );
 
     ui.feedback.textContent =
       "Not aligned! Wait for the needle to enter the green zone.";
@@ -444,7 +504,7 @@ function calibrateTarget() {
     ui.feedback.style.color = "#f0a43b";
   }
 
-  updateHUD();
+  updateHUD(true);
 }
 
 // LEVEL COMPLETION
@@ -467,7 +527,9 @@ function completeLevel() {
   } else {
     gameState = "won";
 
-    score += Math.floor(timeLeft * 5);
+    score += Math.floor(
+      timeLeft * GAME_CONFIG.bonusPerSecond
+    );
 
     ui.overlayTitle.textContent = "MISSION COMPLETED!";
 
@@ -476,6 +538,8 @@ function completeLevel() {
 
     ui.mainButton.textContent = "PLAY AGAIN";
   }
+
+  updateHUD(true);
 
   ui.overlay.classList.remove("hidden");
 }
@@ -515,8 +579,7 @@ function createParticles(x, y) {
   }
 }
 
-// Optimized particle update.
-// Reuses the existing array instead of creating a new filtered array.
+// OPTIMIZED PARTICLE UPDATE
 
 function updateParticles(dt) {
   let activeCount = 0;
@@ -540,12 +603,20 @@ function updateParticles(dt) {
 // GAME UPDATE
 
 function update(dt) {
-  if (gameState !== "playing") return;
+  if (
+    gameState !== "playing" ||
+    document.hidden
+  ) {
+    return;
+  }
 
   elapsed += dt;
   timeLeft -= dt;
 
-  pressure = Math.min(100, pressure + 0.2 * dt);
+  pressure = Math.min(
+    100,
+    pressure + GAME_CONFIG.pressureIncrease * dt
+  );
 
   movePlayer(dt);
   updateParticles(dt);
@@ -565,28 +636,72 @@ function update(dt) {
   updateHUD();
 }
 
-// HUD
+// HUD UPDATE
 
-function updateHUD() {
-  ui.timeText.textContent = `${Math.ceil(timeLeft)}s`;
-  ui.scoreText.textContent = score;
+function updateHUD(force = false) {
+  const displayedTime = `${Math.ceil(timeLeft)}s`;
+  const displayedScore = String(score);
 
-  const safePressure = Math.max(0, Math.min(100, pressure));
-
-  ui.pressureBar.style.width = `${safePressure}%`;
-  ui.pressureText.textContent = `${Math.round(safePressure)}%`;
-
-  ui.pressureBar.setAttribute(
-    "aria-valuenow",
-    Math.round(safePressure)
+  const safePressure = Math.max(
+    0,
+    Math.min(100, pressure)
   );
 
-  ui.pressureBar.classList.remove("warning", "danger");
+  const roundedPressure = Math.round(safePressure);
+
+  if (
+    force ||
+    displayedTime !== previousDisplayedTime
+  ) {
+    ui.timeText.textContent = displayedTime;
+    previousDisplayedTime = displayedTime;
+  }
+
+  if (
+    force ||
+    displayedScore !== previousDisplayedScore
+  ) {
+    ui.scoreText.textContent = displayedScore;
+    previousDisplayedScore = displayedScore;
+  }
+
+  if (
+    force ||
+    roundedPressure !== previousDisplayedPressure
+  ) {
+    ui.pressureBar.style.width = `${roundedPressure}%`;
+    ui.pressureText.textContent = `${roundedPressure}%`;
+
+    ui.pressureBar.setAttribute(
+      "aria-valuenow",
+      roundedPressure
+    );
+
+    previousDisplayedPressure = roundedPressure;
+  }
+
+  let pressureState = "";
 
   if (safePressure >= 75) {
-    ui.pressureBar.classList.add("danger");
+    pressureState = "danger";
   } else if (safePressure >= 50) {
-    ui.pressureBar.classList.add("warning");
+    pressureState = "warning";
+  }
+
+  if (
+    force ||
+    pressureState !== previousPressureState
+  ) {
+    ui.pressureBar.classList.remove(
+      "warning",
+      "danger"
+    );
+
+    if (pressureState) {
+      ui.pressureBar.classList.add(pressureState);
+    }
+
+    previousPressureState = pressureState;
   }
 }
 
@@ -630,12 +745,22 @@ function drawWalls() {
   for (const wall of walls) {
     ctx.fillStyle = "#344556";
 
-    ctx.fillRect(wall.x, wall.y, wall.w, wall.h);
+    ctx.fillRect(
+      wall.x,
+      wall.y,
+      wall.w,
+      wall.h
+    );
 
     ctx.strokeStyle = "#536b7d";
     ctx.lineWidth = 2;
 
-    ctx.strokeRect(wall.x, wall.y, wall.w, wall.h);
+    ctx.strokeRect(
+      wall.x,
+      wall.y,
+      wall.w,
+      wall.h
+    );
 
     ctx.fillStyle = "rgba(255,255,255,0.07)";
 
@@ -659,10 +784,16 @@ function drawGauge(target) {
   ctx.beginPath();
   ctx.arc(x, y, 33, 0, Math.PI * 2);
 
-  ctx.fillStyle = target.completed ? "#174b40" : "#203746";
+  ctx.fillStyle = target.completed
+    ? "#174b40"
+    : "#203746";
+
   ctx.fill();
 
-  ctx.strokeStyle = target.completed ? "#57e5a5" : "#48d9c5";
+  ctx.strokeStyle = target.completed
+    ? "#57e5a5"
+    : "#48d9c5";
+
   ctx.lineWidth = 3;
   ctx.stroke();
 
@@ -696,7 +827,10 @@ function drawGauge(target) {
     y + Math.sin(angle) * 16
   );
 
-  ctx.strokeStyle = target.completed ? "#57e5a5" : "#fff";
+  ctx.strokeStyle = target.completed
+    ? "#57e5a5"
+    : "#fff";
+
   ctx.lineWidth = 3;
   ctx.stroke();
 
@@ -706,12 +840,17 @@ function drawGauge(target) {
   ctx.fillStyle = "#fff";
   ctx.fill();
 
-  ctx.fillStyle = target.completed ? "#57e5a5" : "#c7d5df";
+  ctx.fillStyle = target.completed
+    ? "#57e5a5"
+    : "#c7d5df";
+
   ctx.font = "bold 11px Arial";
   ctx.textAlign = "center";
 
   ctx.fillText(
-    target.completed ? "STABLE" : `TARGET ${target.index + 1}`,
+    target.completed
+      ? "STABLE"
+      : `TARGET ${target.index + 1}`,
     x,
     y + 49
   );
@@ -774,7 +913,11 @@ function drawPlayer() {
 
 function drawParticles() {
   for (const particle of particles) {
-    ctx.globalAlpha = Math.max(0, particle.life);
+    ctx.globalAlpha = Math.max(
+      0,
+      Math.min(1, particle.life)
+    );
+
     ctx.fillStyle = "#57e5a5";
 
     ctx.beginPath();
@@ -798,21 +941,37 @@ function drawParticles() {
 function drawInteractionHint() {
   if (gameState !== "playing" || !player) return;
 
-  const nearby = targets.some(target =>
-    !target.completed &&
-    Math.hypot(player.x - target.x, player.y - target.y) <
-      GAUGE_CONFIG.alignmentDistance
-  );
+  let nearby = false;
+
+  for (const target of targets) {
+    if (target.completed) continue;
+
+    const distance = Math.hypot(
+      player.x - target.x,
+      player.y - target.y
+    );
+
+    if (
+      distance < GAUGE_CONFIG.alignmentDistance
+    ) {
+      nearby = true;
+      break;
+    }
+  }
 
   if (nearby) {
     ctx.fillStyle = "#57e5a5";
     ctx.font = "bold 14px Arial";
     ctx.textAlign = "center";
 
-    const mobile = window.matchMedia("(pointer: coarse)").matches;
+    const mobile = window.matchMedia(
+      "(pointer: coarse)"
+    ).matches;
 
     ctx.fillText(
-      mobile ? "TAP ALIGN BUTTON" : "PRESS SPACE TO ALIGN",
+      mobile
+        ? "TAP ALIGN BUTTON"
+        : "PRESS SPACE TO ALIGN",
       player.x,
       player.y - 30
     );
@@ -824,11 +983,27 @@ function drawInteractionHint() {
 function drawFog() {
   if (currentLevel !== 2) return;
 
-  const fog = ctx.createLinearGradient(0, 0, WIDTH, HEIGHT);
+  const fog = ctx.createLinearGradient(
+    0,
+    0,
+    WIDTH,
+    HEIGHT
+  );
 
-  fog.addColorStop(0, "rgba(160, 180, 195, 0.01)");
-  fog.addColorStop(0.5, "rgba(160, 180, 195, 0.045)");
-  fog.addColorStop(1, "rgba(160, 180, 195, 0.075)");
+  fog.addColorStop(
+    0,
+    "rgba(160, 180, 195, 0.01)"
+  );
+
+  fog.addColorStop(
+    0.5,
+    "rgba(160, 180, 195, 0.045)"
+  );
+
+  fog.addColorStop(
+    1,
+    "rgba(160, 180, 195, 0.075)"
+  );
 
   ctx.fillStyle = fog;
   ctx.fillRect(0, 0, WIDTH, HEIGHT);
@@ -853,18 +1028,30 @@ function render() {
   ctx.font = "12px Arial";
   ctx.textAlign = "left";
 
-  ctx.fillText(`LEVEL ${currentLevel}`, 18, 25);
+  ctx.fillText(
+    `LEVEL ${currentLevel}`,
+    18,
+    25
+  );
 }
 
 // GAME LOOP
 
 function gameLoop(timestamp) {
+  if (document.hidden) {
+    lastFrame = 0;
+    requestAnimationFrame(gameLoop);
+    return;
+  }
+
   const rawDelta = lastFrame
     ? (timestamp - lastFrame) / 1000
     : 0;
 
-  // Prevent sudden movement or timer jumps after delays.
-  const dt = Math.min(Math.max(rawDelta, 0), 0.05);
+  const dt = Math.min(
+    Math.max(rawDelta, 0),
+    GAME_CONFIG.maxDeltaTime
+  );
 
   lastFrame = timestamp;
 
@@ -879,9 +1066,14 @@ function gameLoop(timestamp) {
 ui.mainButton.addEventListener("click", () => {
   if (gameState === "menu") {
     restartGame();
+
   } else if (gameState === "levelwon") {
     startLevel(2);
-  } else if (gameState === "won" || gameState === "lost") {
+
+  } else if (
+    gameState === "won" ||
+    gameState === "lost"
+  ) {
     restartGame();
   }
 });
@@ -899,22 +1091,28 @@ ui.restartButton.addEventListener("click", () => {
 // MOBILE RESTART
 
 if (ui.mobileRestartButton) {
-  ui.mobileRestartButton.addEventListener("click", () => {
-    if (gameState === "playing") {
-      startLevel(currentLevel);
-    } else {
-      restartGame();
+  ui.mobileRestartButton.addEventListener(
+    "click",
+    () => {
+      if (gameState === "playing") {
+        startLevel(currentLevel);
+      } else {
+        restartGame();
+      }
     }
-  });
+  );
 }
 
 // MOBILE ALIGN
 
 if (ui.mobileAlignButton) {
-  ui.mobileAlignButton.addEventListener("click", event => {
-    event.preventDefault();
-    calibrateTarget();
-  });
+  ui.mobileAlignButton.addEventListener(
+    "click",
+    event => {
+      event.preventDefault();
+      calibrateTarget();
+    }
+  );
 }
 
 // INITIAL SCREEN
@@ -930,5 +1128,7 @@ ctx.fillText(
   WIDTH / 2,
   HEIGHT / 2
 );
+
+// START GAME LOOP
 
 requestAnimationFrame(gameLoop);
